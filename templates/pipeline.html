@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Pipeline — Gharpayy CRM{% endblock %}
+{% block page_title %}Kanban Pipeline{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <p class="text-muted mb-0" style="font-size:.85rem;">
+    Drag cards or use the <strong>Move</strong> button on each lead to change stages.
+  </p>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('add_lead_internal') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg"></i> Add Lead
+    </a>
+    <a href="{{ url_for('leads') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-list-ul"></i> List View
+    </a>
+  </div>
+</div>
+
+<!-- KANBAN BOARD -->
+<div class="kanban-board" id="kanbanBoard">
+  {% for stage in pipeline_stages %}
+  <div class="kanban-col col-{{ loop.index0 }}" data-stage="{{ stage }}" id="col-{{ loop.index0 }}">  
+    <div class="kanban-col-header">
+      <span>{{ stage }}</span>
+      <span class="badge bg-white text-dark" style="font-size:.72rem;border:1px solid rgba(0,0,0,.1);">
+        {{ kanban[stage]|length }}
+      </span>
+    </div>
+      <div class="kanban-col-body" id="body-{{ loop.index0 }}">
+      {% if kanban[stage] %}
+        {% for lead in kanban[stage] %}
+        <div class="lead-card" draggable="true" data-lead-id="{{ lead.id }}" data-stage="{{ stage }}">
+          <a href="{{ url_for('lead_detail', lead_id=lead.id) }}" class="stretched-link" style="position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;"></a>
+          <div style="position:relative;z-index:2;">
+            <div class="lead-card-name">{{ lead.name }}</div>
+            <div class="lead-card-phone"><i class="bi bi-telephone-fill me-1"></i>{{ lead.phone }}</div>
+            <div class="lead-card-meta">
+              <span class="source-badge">{{ lead.source }}</span>
+              {% if lead.locality_preference %}
+              &bull; <i class="bi bi-geo-alt-fill"></i> {{ lead.locality_preference }}
+              {% endif %}
+            </div>
+            {% if lead.agent_name %}
+            <div class="lead-card-meta mt-1">
+              <i class="bi bi-person-fill"></i> {{ lead.agent_name }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state py-3">
+          <i class="bi bi-inbox d-block" style="font-size:1.5rem;"></i>
+          <small>No leads</small>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Kanban Drag & Drop ──────────────────────────
+const board = document.getElementById('kanbanBoard');
+let draggedCard = null;
+
+board.querySelectorAll('.lead-card').forEach(card => {
+  card.addEventListener('dragstart', e => {
+    draggedCard = card;
+    card.style.opacity = '.4';
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  card.addEventListener('dragend', () => {
+    card.style.opacity = '1';
+    draggedCard = null;
+  });
+});
+
+board.querySelectorAll('.kanban-col-body').forEach(col => {
+  col.addEventListener('dragover', e => { e.preventDefault(); col.style.background = '#e0f2fe'; });
+  col.addEventListener('dragleave', () => { col.style.background = ''; });
+  col.addEventListener('drop', async e => {
+    e.preventDefault();
+    col.style.background = '';
+    if (!draggedCard) return;
+
+    const newStage = col.closest('.kanban-col').dataset.stage;
+    const leadId   = parseInt(draggedCard.dataset.leadId);
+    const oldStage = draggedCard.dataset.stage;
+
+    if (newStage === oldStage) return;
+
+    const res = await fetch(`/api/lead/${leadId}/move`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({stage: newStage})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      col.appendChild(draggedCard);
+      draggedCard.dataset.stage = newStage;
+      // Update header counts
+      updateColCount(oldStage);
+      updateColCount(newStage);
+      // Remove empty state if present
+      const empty = col.querySelector('.empty-state');
+      if (empty) empty.remove();
+    }
+  });
+});
+
+function updateColCount(stage) {
+  const cols = document.querySelectorAll('.kanban-col');
+  cols.forEach(c => {
+    if (c.dataset.stage === stage) {
+      const cards = c.querySelectorAll('.lead-card');
+      c.querySelector('.badge').textContent = cards.length;
+    }
+  });
+}
+</script>
+{% endblock %}

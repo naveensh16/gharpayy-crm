@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Add Lead — Gharpayy CRM{% endblock %}
+{% block page_title %}Add Lead (Internal){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-person-plus-fill me-2 text-primary"></i>New Lead Entry</span>
+        <a href="{{ url_for('leads') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left"></i> Back
+        </a>
+      </div>
+      <div class="crm-card-body">
+        <form method="POST" action="{{ url_for('add_lead_internal') }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full Name *</label>
+              <input type="text" name="name" class="form-control" placeholder="e.g. Amit Kumar" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone Number *</label>
+              <input type="tel" name="phone" class="form-control" placeholder="e.g. 9876543210" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              <input type="email" name="email" class="form-control" placeholder="optional">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Lead Source *</label>
+              <select name="source" class="form-select" required>
+                {% for s in sources %}
+                <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Budget Range</label>
+              <select name="budget" class="form-select">
+                <option value="">Select budget</option>
+                <option>Below ₹7,000/month</option>
+                <option>₹7,000 – ₹10,000/month</option>
+                <option>₹10,000 – ₹15,000/month</option>
+                <option>₹15,000 – ₹20,000/month</option>
+                <option>Above ₹20,000/month</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Preferred Locality</label>
+              <select name="locality" class="form-select">
+                <option value="">Select locality</option>
+                <option>Koramangala</option><option>Indiranagar</option>
+                <option>HSR Layout</option><option>BTM Layout</option>
+                <option>Whitefield</option><option>Marathahalli</option>
+                <option>Electronic City</option><option>Jayanagar</option>
+                <option>Bellandur</option><option>Any</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Room Type</label>
+              <select name="room_type" class="form-select">
+                <option value="">Select type</option>
+                <option>Single</option>
+                <option>Double Sharing</option>
+                <option>Triple Sharing</option>
+                <option>Any</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Assign Agent</label>
+              <select name="agent_id" class="form-select">
+                <option value="">Auto-assign (Round Robin)</option>
+                {% for a in agents %}
+                <option value="{{ a.id }}">{{ a.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Notes</label>
+              <textarea name="notes" class="form-control" rows="3" placeholder="Any additional details…"></textarea>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-plus-circle-fill me-2"></i>Add Lead
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Gharpayy CRM{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- ── STAT CARDS ── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ total_leads }}</div>
+        <div class="stat-label">Total Leads</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-icon orange"><i class="bi bi-lightning-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ active_leads }}</div>
+        <div class="stat-label">Active Leads</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="bi bi-house-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ bookings }}</div>
+        <div class="stat-label">Bookings</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-icon teal"><i class="bi bi-calendar-check-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ visits_today }}</div>
+        <div class="stat-label">Visits Today</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="bi bi-x-circle-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ lost_leads }}</div>
+        <div class="stat-label">Lost Leads</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <div class="stat-icon purple"><i class="bi bi-bell-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ due_followups|length }}</div>
+        <div class="stat-label">Due Follow-ups</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FOLLOW-UP ALERTS ── -->
+{% if due_followups %}
+<div class="crm-card mb-4">
+  <div class="crm-card-header">
+    <span class="crm-card-title text-warning">
+      <i class="bi bi-bell-fill me-2"></i>Due Follow-ups ({{ due_followups|length }})
+    </span>
+    <a href="{{ url_for('leads') }}" class="btn btn-sm btn-outline-warning">View All</a>
+  </div>
+  <div class="crm-card-body">
+    {% for fu in due_followups[:5] %}
+    <div class="followup-alert">
+      <i class="bi bi-alarm-fill followup-icon"></i>
+      <div class="flex-grow-1">
+        <strong>{{ fu.lead_name }}</strong> ({{ fu.lead_phone }})
+        {% if fu.agent_name %}<span class="text-muted">— {{ fu.agent_name }}</span>{% endif %}
+        <br><small>{{ fu.note }} &bull; Due: {{ fu.remind_at }}</small>
+      </div>
+      <form method="POST" action="{{ url_for('mark_followup_done', followup_id=fu.id) }}">
+        <button type="submit" class="btn btn-sm btn-warning">Done</button>
+      </form>
+      <a href="{{ url_for('lead_detail', lead_id=fu.lead_id) }}" class="btn btn-sm btn-outline-secondary ms-1">View</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ── CHARTS ROW ── -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="crm-card h-100">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Pipeline Overview</span>
+        <a href="{{ url_for('pipeline') }}" class="btn btn-sm btn-outline-primary">View Kanban</a>
+      </div>
+      <div class="crm-card-body">
+        <canvas id="pipelineChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="crm-card h-100">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-pie-chart-fill me-2 text-secondary"></i>Lead Sources</span>
+      </div>
+      <div class="crm-card-body">
+        <canvas id="sourceChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN TABLES ROW ── -->
+<div class="row g-3 mb-4">
+  <!-- Recent Leads -->
+  <div class="col-lg-8">
+    <div class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-clock-fill me-2 text-info"></i>Recent Leads</span>
+        <a href="{{ url_for('leads') }}" class="btn btn-sm btn-outline-secondary">All Leads</a>
+      </div>
+      <div style="overflow-x:auto;">
+        {% if recent_leads %}
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>Agent</th>
+              <th>Added</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lead in recent_leads %}
+            <tr>
+              <td>
+                <a href="{{ url_for('lead_detail', lead_id=lead.id) }}" class="fw-600 text-decoration-none">
+                  {{ lead.name }}
+                </a>
+              </td>
+              <td>{{ lead.phone }}</td>
+              <td><span class="source-badge">{{ lead.source }}</span></td>
+              <td>
+                <span class="stage-badge stage-{{ lead.status }}">{{ lead.status }}</span>
+              </td>
+              <td>{{ lead.agent_name or '—' }}</td>
+              <td class="text-muted" style="font-size:.78rem;">{{ lead.created_at[:10] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-people d-block"></i>
+          No leads yet. <a href="{{ url_for('seed_data') }}">Load sample data</a> or
+          <a href="{{ url_for('add_lead_internal') }}">add a lead</a>.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent Leaderboard -->
+  <div class="col-lg-4">
+    <div class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-trophy-fill me-2 text-warning"></i>Agent Leaderboard</span>
+        <a href="{{ url_for('agents') }}" class="btn btn-sm btn-outline-secondary">All Agents</a>
+      </div>
+      <div class="crm-card-body">
+        {% if agents_perf %}
+          {% for agent in agents_perf %}
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="font-size:1.2rem; width:28px; text-align:center;">
+              {% if loop.index == 1 %}<i class="bi bi-trophy-fill text-warning"></i>
+              {% elif loop.index == 2 %}<i class="bi bi-trophy-fill text-secondary"></i>
+              {% elif loop.index == 3 %}<i class="bi bi-trophy-fill" style="color:#cd7c2f"></i>
+              {% else %}<span class="text-muted fw-600">{{ loop.index }}</span>{% endif %}
+            </div>
+            <div class="agent-avatar" style="width:36px;height:36px;font-size:.9rem;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;">
+              {{ agent.name[0] }}
+            </div>
+            <div class="flex-grow-1">
+              <div style="font-weight:600;font-size:.875rem;">{{ agent.name }}</div>
+              <div style="font-size:.75rem;color:var(--text-muted);">
+                {{ agent.total_leads }} leads &bull; {{ agent.bookings or 0 }} booked
+              </div>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-success-subtle text-success" style="border-radius:20px;">
+                {{ agent.bookings or 0 }} <i class="bi bi-house-fill"></i>
+              </span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state"><i class="bi bi-person-badge d-block"></i>No agents yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── INACTIVE LEADS ── -->
+{% if inactive_leads %}
+<div class="crm-card mb-4">
+  <div class="crm-card-header">
+    <span class="crm-card-title text-danger">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>Inactive Leads (no activity > 24 hrs)
+    </span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="crm-table">
+      <thead>
+        <tr><th>Name</th><th>Phone</th><th>Status</th><th>Agent</th><th>Last Activity</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for lead in inactive_leads %}
+        <tr>
+          <td><a href="{{ url_for('lead_detail', lead_id=lead.id) }}" class="fw-semibold text-decoration-none">{{ lead.name }}</a></td>
+          <td>{{ lead.phone }}</td>
+          <td><span class="stage-badge stage-{{ lead.status }}">{{ lead.status }}</span></td>
+          <td>{{ lead.agent_name or '—' }}</td>
+          <td class="text-danger" style="font-size:.8rem;">{{ lead.last_activity_at[:16] }}</td>
+          <td><a href="{{ url_for('lead_detail', lead_id=lead.id) }}" class="btn btn-sm btn-outline-danger">Follow Up</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const stageLabels = {{ stage_data.keys()|list|tojson }};
+const stageValues = {{ stage_data.values()|list|tojson }};
+const sourceLabels = {{ source_data|map(attribute='source')|list|tojson }};
+const sourceValues = {{ source_data|map(attribute='c')|list|tojson }};
+
+// Pipeline Bar Chart
+new Chart(document.getElementById('pipelineChart'), {
+  type: 'bar',
+  data: {
+    labels: stageLabels,
+    datasets: [{
+      label: 'Leads',
+      data: stageValues,
+      backgroundColor: [
+        '#93c5fd','#fde68a','#fca5a5','#c4b5fd',
+        '#67e8f9','#6ee7b7','#86efac','#fca5a5'
+      ],
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// Source Doughnut Chart
+new Chart(document.getElementById('sourceChart'), {
+  type: 'doughnut',
+  data: {
+    labels: sourceLabels.length ? sourceLabels : ['No data'],
+    datasets: [{
+      data: sourceValues.length ? sourceValues : [1],
+      backgroundColor: ['#2563eb','#7c3aed','#059669','#d97706','#dc2626','#0891b2','#65a30d','#475569'],
+      borderWidth: 2,
+      borderColor: '#fff',
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10 } }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Visits — Gharpayy CRM{% endblock %}
+{% block page_title %}Visit Management{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+
+    <!-- Schedule New Visit -->
+    <div class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-calendar-plus-fill me-2 text-info"></i>Schedule New Visit</span>
+      </div>
+      <div class="crm-card-body">
+        <form method="POST" action="{{ url_for('add_visit') }}">
+          <div class="mb-3">
+            <label class="form-label">Lead *</label>
+            <select name="lead_id" class="form-select" required>
+              <option value="">Select lead…</option>
+              {% for lead in leads_list %}
+              <option value="{{ lead.id }}">{{ lead.name }} — {{ lead.phone }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Agent</label>
+            <select name="agent_id" class="form-select">
+              <option value="">Auto (lead's agent)</option>
+              {% for a in agents %}
+              <option value="{{ a.id }}">{{ a.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Property Name *</label>
+            <input type="text" name="property_name" class="form-control" placeholder="e.g. Sunshine PG, Koramangala" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Property Address</label>
+            <input type="text" name="property_address" class="form-control" placeholder="e.g. 5th Block, Koramangala, Bangalore">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Date & Time *</label>
+            <input type="datetime-local" name="scheduled_at" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-info text-white w-100">
+            <i class="bi bi-calendar-check me-2"></i>Schedule Visit
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="col-lg-7">
+
+    <!-- Upcoming Visits -->
+    <div class="crm-card mb-3">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-clock-fill me-2 text-primary"></i>Upcoming Visits ({{ upcoming|length }})</span>
+      </div>
+      <div class="crm-card-body" style="padding:12px;">
+        {% if upcoming %}
+          {% for v in upcoming %}
+          <div class="visit-card visit-outcome-{{ v.outcome }}">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div>
+                <div style="font-weight:600;">{{ v.property_name }}</div>
+                {% if v.property_address %}<div style="font-size:.78rem;color:var(--text-muted);">{{ v.property_address }}</div>{% endif %}
+                <div style="font-size:.82rem;margin-top:4px;">
+                  <strong><i class="bi bi-person-fill me-1"></i>{{ v.lead_name }}</strong> ({{ v.lead_phone }})
+                </div>
+                <div style="font-size:.78rem;color:var(--text-muted);">
+                  <i class="bi bi-calendar me-1"></i>{{ v.scheduled_at[:16] }}
+                  {% if v.agent_name %}&bull; Agent: {{ v.agent_name }}{% endif %}
+                </div>
+              </div>
+              <span class="badge bg-warning text-dark">Pending</span>
+            </div>
+            <form method="POST" action="{{ url_for('update_visit_outcome', visit_id=v.id) }}" class="d-flex gap-2 mt-2">
+              <select name="outcome" class="form-select form-select-sm">
+                <option value="Interested">Interested</option>
+                <option value="Booked">Booked 🎉</option>
+                <option value="Not Interested">Not Interested</option>
+                <option value="Rescheduled">Rescheduled</option>
+              </select>
+              <input type="text" name="notes" class="form-control form-control-sm" placeholder="Outcome notes…">
+              <button type="submit" class="btn btn-sm btn-primary" style="white-space:nowrap;">Update</button>
+            </form>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state"><i class="bi bi-calendar-x d-block"></i>No upcoming visits scheduled.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Completed Visits -->
+    <div class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-check-circle-fill me-2 text-success"></i>Recent Completed ({{ completed|length }})</span>
+      </div>
+      <div style="overflow-x:auto;">
+        {% if completed %}
+        <table class="crm-table">
+          <thead>
+            <tr><th>Lead</th><th>Property</th><th>Date</th><th>Agent</th><th>Outcome</th></tr>
+          </thead>
+          <tbody>
+            {% for v in completed %}
+            <tr>
+              <td>
+                <div style="font-weight:600;">{{ v.lead_name }}</div>
+                <div style="font-size:.75rem;color:var(--text-muted);">{{ v.lead_phone }}</div>
+              </td>
+              <td style="font-size:.85rem;">{{ v.property_name }}</td>
+              <td style="font-size:.78rem;color:var(--text-muted);">{{ v.scheduled_at[:10] }}</td>
+              <td style="font-size:.82rem;">{{ v.agent_name or '—' }}</td>
+              <td>
+                <span class="badge
+                  {% if v.outcome=='Booked' %}bg-success
+                  {% elif v.outcome=='Not Interested' %}bg-danger
+                  {% elif v.outcome=='Interested' %}bg-primary
+                  {% else %}bg-secondary{% endif %}
+                ">{{ v.outcome }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-calendar2-check d-block"></i>No completed visits yet.</div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

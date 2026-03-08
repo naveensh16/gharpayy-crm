@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}All Leads — Gharpayy CRM{% endblock %}
+{% block page_title %}All Leads{% endblock %}
+
+{% block content %}
+<!-- FILTER BAR -->
+<form method="GET" class="crm-card mb-4">
+  <div class="crm-card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Search</label>
+        <input type="text" name="q" class="form-control" placeholder="Name, phone, locality…" value="{{ search }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Stage</label>
+        <select name="stage" class="form-select">
+          <option value="">All Stages</option>
+          {% for s in pipeline_stages %}
+          <option value="{{ s }}" {% if stage_filter==s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Source</label>
+        <select name="source" class="form-select">
+          <option value="">All Sources</option>
+          {% for s in sources %}
+          <option value="{{ s }}" {% if source_filter==s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Agent</label>
+        <select name="agent" class="form-select">
+          <option value="">All Agents</option>
+          {% for a in agents %}
+          <option value="{{ a.id }}" {% if agent_filter==a.id|string %}selected{% endif %}>{{ a.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-primary w-100">Filter</button>
+      </div>
+      <div class="col-md-1">
+        <a href="{{ url_for('leads') }}" class="btn btn-outline-secondary w-100">Reset</a>
+      </div>
+      <div class="col-md-1">
+        <a href="{{ url_for('add_lead_internal') }}" class="btn btn-success w-100">
+          <i class="bi bi-plus-lg"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- LEADS TABLE -->
+<div class="crm-card">
+  <div class="crm-card-header">
+    <span class="crm-card-title">
+      <i class="bi bi-table me-2 text-primary"></i>
+      Leads ({{ leads|length }})
+    </span>
+    <a href="{{ url_for('pipeline') }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-kanban-fill"></i> Kanban View
+    </a>
+  </div>
+  {% if leads %}
+  <div style="overflow-x:auto;">
+    <table class="crm-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Source</th>
+          <th>Stage</th>
+          <th>Budget</th>
+          <th>Locality</th>
+          <th>Agent</th>
+          <th>Created</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lead in leads %}
+        <tr>
+          <td class="text-muted" style="font-size:.78rem;">{{ lead.id }}</td>
+          <td>
+            <a href="{{ url_for('lead_detail', lead_id=lead.id) }}" class="fw-semibold text-decoration-none">
+              {{ lead.name }}
+            </a>
+            {% if lead.email %}
+            <div style="font-size:.75rem;color:var(--text-muted);">{{ lead.email }}</div>
+            {% endif %}
+          </td>
+          <td>{{ lead.phone }}</td>
+          <td><span class="source-badge">{{ lead.source }}</span></td>
+          <td><span class="stage-badge stage-{{ lead.status }}">{{ lead.status }}</span></td>
+          <td style="font-size:.82rem;">{{ lead.budget or '—' }}</td>
+          <td style="font-size:.82rem;">{{ lead.locality_preference or '—' }}</td>
+          <td>
+            {% if lead.agent_name %}
+            <span style="font-size:.82rem;">{{ lead.agent_name }}</span>
+            {% else %}
+            <span class="text-muted">Unassigned</span>
+            {% endif %}
+          </td>
+          <td style="font-size:.78rem;color:var(--text-muted);">{{ lead.created_at[:10] }}</td>
+          <td>
+            <a href="{{ url_for('lead_detail', lead_id=lead.id) }}" class="btn btn-sm btn-outline-primary">
+              View
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-people d-block"></i>
+    No leads found. <a href="{{ url_for('add_lead_internal') }}">Add a lead</a> or
+    <a href="{{ url_for('seed_data') }}">load sample data</a>.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

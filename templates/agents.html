@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Agents — Gharpayy CRM{% endblock %}
+{% block page_title %}Agent Management{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+
+  <!-- Add Agent Form -->
+  <div class="col-lg-4">
+    <div class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-person-plus-fill me-2 text-primary"></i>Add New Agent</span>
+      </div>
+      <div class="crm-card-body">
+        <form method="POST" action="{{ url_for('add_agent') }}">
+          <div class="mb-3">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Priya Sharma" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email *</label>
+            <input type="email" name="email" class="form-control" placeholder="priya@gharpayy.com" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Phone</label>
+            <input type="tel" name="phone" class="form-control" placeholder="+91 9876543210">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-person-plus me-2"></i>Add Agent
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent Leaderboard / Grid -->
+  <div class="col-lg-8">
+    <div class="crm-card">
+      <div class="crm-card-header">
+        <span class="crm-card-title"><i class="bi bi-trophy-fill me-2 text-warning"></i>Agent Performance Leaderboard</span>
+        <span class="text-muted" style="font-size:.8rem;">{{ agents|length }} agents</span>
+      </div>
+      <div class="crm-card-body">
+        {% if agents %}
+        <div class="row g-3">
+          {% for agent in agents %}
+          <div class="col-md-6">
+            <div class="agent-card rank-{{ loop.index }} {% if not agent.is_active %}opacity-50{% endif %}">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div style="font-size:.75rem;font-weight:700;color:var(--text-muted);">#{{ loop.index }}</div>
+                {% if not agent.is_active %}
+                <span class="badge bg-secondary">Inactive</span>
+                {% else %}
+                <span class="badge bg-success-subtle text-success">Active</span>
+                {% endif %}
+              </div>
+              <div class="agent-avatar">{{ agent.name[0] }}</div>
+              <div style="font-weight:700;font-size:.95rem;">{{ agent.name }}</div>
+              <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:12px;">{{ agent.email }}</div>
+
+              <div class="row text-center g-1 mb-3">
+                <div class="col-3">
+                  <div style="font-size:1.1rem;font-weight:700;color:var(--primary);">{{ agent.total_leads or 0 }}</div>
+                  <div style="font-size:.65rem;color:var(--text-muted);">Total</div>
+                </div>
+                <div class="col-3">
+                  <div style="font-size:1.1rem;font-weight:700;color:var(--warning);">{{ agent.active_leads or 0 }}</div>
+                  <div style="font-size:.65rem;color:var(--text-muted);">Active</div>
+                </div>
+                <div class="col-3">
+                  <div style="font-size:1.1rem;font-weight:700;color:var(--success);">{{ agent.bookings or 0 }}</div>
+                  <div style="font-size:.65rem;color:var(--text-muted);">Booked</div>
+                </div>
+                <div class="col-3">
+                  <div style="font-size:1.1rem;font-weight:700;color:var(--danger);">{{ agent.lost_leads or 0 }}</div>
+                  <div style="font-size:.65rem;color:var(--text-muted);">Lost</div>
+                </div>
+              </div>
+
+              <!-- Conversion rate -->
+              {% set conv = ((agent.bookings or 0) / (agent.total_leads or 1) * 100)|int %}
+              <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:6px;">
+                Conversion Rate: <strong>{{ conv }}%</strong>
+              </div>
+              <div style="height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;margin-bottom:12px;">
+                <div style="height:100%;width:{{ conv }}%;background:linear-gradient(90deg,#2563eb,#7c3aed);border-radius:3px;transition:width .5s;"></div>
+              </div>
+
+              <div class="d-flex gap-2 justify-content-center">
+                <a href="{{ url_for('leads') }}?agent={{ agent.id }}" class="btn btn-sm btn-outline-primary">
+                  View Leads
+                </a>
+                <form method="POST" action="{{ url_for('toggle_agent', agent_id=agent.id) }}">
+                  <button type="submit" class="btn btn-sm btn-outline-{{ 'danger' if agent.is_active else 'success' }}">
+                    {{ 'Deactivate' if agent.is_active else 'Activate' }}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <i class="bi bi-person-badge d-block"></i>
+          No agents yet. Add your first agent using the form.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
